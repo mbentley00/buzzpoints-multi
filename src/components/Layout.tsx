@@ -181,6 +181,7 @@ export function SetLayout() {
   const [reqMsg, setReqMsg] = useState("");
   const [reqRole, setReqRole] = useState("");
   const [reqTeam, setReqTeam] = useState("");
+  const [adminReqOpen, setAdminReqOpen] = useState(false);
   async function requestAccess() {
     if (!reqRole || !reqTeam.trim()) {
       setReqState("error"); setReqMsg("Select a role and enter your team.");
@@ -216,6 +217,30 @@ export function SetLayout() {
       window.location.reload();
     }
   };
+
+  const requestForm = (
+    <>
+      <div className="request-form">
+        <label className="field">
+          <span>Your role</span>
+          <select value={reqRole} onChange={(e) => setReqRole(e.target.value)}>
+            <option value="">Select a role…</option>
+            <option value="player">Player</option>
+            <option value="staff">Staff</option>
+            <option value="coach">Coach</option>
+          </select>
+        </label>
+        <label className="field">
+          <span>Team you were affiliated with</span>
+          <input type="text" value={reqTeam} placeholder="e.g. Lincoln High School A" onChange={(e) => setReqTeam(e.target.value)} />
+        </label>
+        <button className="btn-primary btn-sm" disabled={reqState === "sending"} onClick={requestAccess}>
+          {reqState === "sending" ? "Sending…" : "Request access"}
+        </button>
+      </div>
+      {reqState === "error" && <span className="error-inline"> {reqMsg}</span>}
+    </>
+  );
 
   const base = `/set/${slug}`;
   const klaxonOn = useKlaxonOn();
@@ -351,7 +376,15 @@ export function SetLayout() {
         {redactedForAdmin && (
           <div className="caveat admin-reveal">
             <span><strong>Admin view.</strong> Question content is hidden for this {entry?.visibility} tournament.</span>
-            <button className="btn-primary btn-sm" onClick={reveal}>Reveal content</button>
+            <div className="admin-actions">
+              {reqState === "sent" ? (
+                <span className="ok-msg">Access request sent.</span>
+              ) : !adminReqOpen && (
+                <button className="btn-primary btn-sm" onClick={() => setAdminReqOpen(true)}>Request access</button>
+              )}
+              <button className="btn-primary btn-sm" onClick={reveal}>Reveal content</button>
+            </div>
+            {adminReqOpen && reqState !== "sent" && <div className="admin-request">{requestForm}</div>}
           </div>
         )}
         {loading && <Loading />}
@@ -364,25 +397,7 @@ export function SetLayout() {
               ) : (
                 <>
                   <div>Request access from the owner.</div>
-                  <div className="request-form">
-                    <label className="field">
-                      <span>Your role</span>
-                      <select value={reqRole} onChange={(e) => setReqRole(e.target.value)}>
-                        <option value="">Select a role…</option>
-                        <option value="player">Player</option>
-                        <option value="staff">Staff</option>
-                        <option value="coach">Coach</option>
-                      </select>
-                    </label>
-                    <label className="field">
-                      <span>Team you were affiliated with</span>
-                      <input type="text" value={reqTeam} placeholder="e.g. Lincoln High School A" onChange={(e) => setReqTeam(e.target.value)} />
-                    </label>
-                    <button className="btn-primary btn-sm" disabled={reqState === "sending"} onClick={requestAccess}>
-                      {reqState === "sending" ? "Sending…" : "Request access"}
-                    </button>
-                  </div>
-                  {reqState === "error" && <span className="error-inline"> {reqMsg}</span>}
+                  {requestForm}
                 </>
               )
             ) : (

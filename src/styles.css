@@ -1156,7 +1156,8 @@ a.auth-user:hover { color: #fff; text-decoration: underline; }
 .wd-add { background: var(--ok-bg); color: var(--add-ink); }
 
 /* admin */
-.admin-reveal { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.admin-reveal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.admin-request { flex-basis: 100%; }
 .admin-actions { display: flex; gap: 12px; white-space: nowrap; align-items: center; }
 .btn-link.danger { color: var(--error-text); }
 .btn-link.danger:hover { color: var(--error-text-h); }
