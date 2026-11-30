@@ -179,14 +179,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       if (body.op === "request-access") {
         if (canViewContent(entry, user)) return res.status(400).json({ error: "You already have access." });
+        const u = (await loadUsers())[user];
+        const access = await readAccess(slug);
+        const prior = access.find((a) => a.email === user);
+        // Asking again re-sends the email (at most once a day): the first one
+        // may have landed in spam, and a silent no-op leaves both sides stuck.
+        if (prior && prior.status === "pending") {
+          const last = Date.parse(prior.remindedAt || prior.at) || 0;
+          if (Date.now() - last < 24 * 60 * 60 * 1000) return res.status(200).json({ ok: true, already: true, at: prior.at });
+          prior.remindedAt = new Date().toISOString();
+          await writeAccess(slug, access);
+          const how = prior.fromLink !== undefined ? "Reminder: opened an invite link that needs your approval" : `Reminder: ${prior.role || ""}${prior.team ? `, ${prior.team}` : ""}`;
+          for (const to of ownerEmails(entry))
+            await sendEmail({ to, subject: `Access request — ${entry.name}`, html: accessRequestBody(`${prior.name} (${user})`, entry.name, `${setUrl(slug)}/settings?review=access`, how, effectiveVisibility(entry)) });
+          return res.status(200).json({ ok: true, already: true, reminded: true, at: prior.at });
+        }
         const role = String(body.role || "").trim().toLowerCase();
         const team = String(body.team || "").trim().slice(0, 120);
         if (!ROLES.has(role)) return res.status(400).json({ error: "Select your role (player, staff, or coach)." });
         if (!team) return res.status(400).json({ error: "Enter the team you were affiliated with." });
-        const u = (await loadUsers())[user];
-        const access = await readAccess(slug);
-        const prior = access.find((a) => a.email === user);
-        if (prior && prior.status === "pending") return res.status(200).json({ ok: true, already: true });
         const rec = { email: user, name: u?.name || user, at: new Date().toISOString(), status: "pending" as const, role: role as AccessRole, team };
         await writeAccess(slug, [rec, ...access.filter((a) => a.email !== user)]);
         // Anyone who can approve it hears about it — co-owners included.
@@ -233,6 +244,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         await writeAccess(slug, access);
       }
       return res.status(200).json({ ok: true });
+    }
+
+    // Whether the viewer already has a request waiting, so the page can say so
+    // instead of offering to ask again.
+    if (req.method === "GET" && req.query.op === "my-request") {
+      const mine = user ? (await readAccess(slug)).find((a) => a.email === user && a.status === "pending") : undefined;
+      return res.status(200).json({ pending: !!mine, at: mine?.at ?? null, remindedAt: mine?.remindedAt ?? null });
     }
 
     // ---------------- owner / moderator / admin only ----------------

@@ -178,6 +178,10 @@ export function SetLayout() {
   const idScopedPage = /\/(player|team)\/[^/]+$/.test(loc.pathname);
   const denied = !!error && /\b(401|403)\b/.test(error);
   const [reqState, setReqState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  // A request already waiting on the owner: when it was filed, and whether a reminder can go yet.
+  const [reqAt, setReqAt] = useState<string | null>(null);
+  const [canRemind, setCanRemind] = useState(false);
+  const [reminded, setReminded] = useState(false);
   const [reqMsg, setReqMsg] = useState("");
   const [reqRole, setReqRole] = useState("");
   const [reqTeam, setReqTeam] = useState("");
@@ -199,7 +203,14 @@ export function SetLayout() {
       }
       if (!r.ok) throw new Error(d.error || `Failed (${r.status})`);
       setReqState("sent");
+      setReqAt(d.at || new Date().toISOString());
     } catch (e) { setReqState("error"); setReqMsg(String((e as Error).message || e)); }
+  }
+  async function remindOwner() {
+    setReminded(false);
+    const r = await fetch("/api/manage", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug, op: "request-access" }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.reminded) { setReminded(true); setCanRemind(false); }
   }
 
   // Say content is hidden only when the server actually hid it. Every earlier
@@ -210,6 +221,26 @@ export function SetLayout() {
   // so this reads the fact instead of predicting it. Gated on `meta` because
   // that report only exists once a response has come back.
   const redactedForAdmin = isAdmin && !!meta && isContentRedacted(slug) && !isRevealed(slug);
+  const asking = !!user && (redactedForAdmin || denied);
+  useEffect(() => {
+    if (!asking) return;
+    let live = true;
+    fetch(`/api/manage?slug=${encodeURIComponent(slug)}&op=my-request`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!live || !d?.pending) return;
+        setReqState("sent"); setReqAt(d.at);
+        setCanRemind(Date.now() - (Date.parse(d.remindedAt || d.at) || 0) >= 24 * 60 * 60 * 1000);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [asking, slug]);
+  const sentNote = (
+    <span className="ok-msg">
+      Access requested{reqAt ? ` ${new Date(reqAt).toLocaleDateString()}` : ""}.
+      {reminded ? " Reminder sent." : canRemind ? <>{" "}<button className="btn-link" onClick={remindOwner}>Remind the owner</button></> : null}
+    </span>
+  );
   const reveal = () => {
     if (window.confirm("Reveal hidden question content? This access is recorded.")) {
       setRevealed(slug);
@@ -378,7 +409,7 @@ export function SetLayout() {
             <span><strong>Admin view.</strong> Question content is hidden for this {entry?.visibility} tournament.</span>
             <div className="admin-actions">
               {reqState === "sent" ? (
-                <span className="ok-msg">Access request sent.</span>
+                sentNote
               ) : !adminReqOpen && (
                 <button className="btn-primary btn-sm" onClick={() => setAdminReqOpen(true)}>Request access</button>
               )}
@@ -393,7 +424,7 @@ export function SetLayout() {
             <strong>This tournament is private.</strong>{" "}
             {user ? (
               reqState === "sent" ? (
-                <span className="ok-msg">Access request sent.</span>
+                sentNote
               ) : (
                 <>
                   <div>Request access from the owner.</div>

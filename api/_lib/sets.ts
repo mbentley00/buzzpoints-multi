@@ -576,6 +576,8 @@ export interface AccessRequest {
   // and find the person already has access.
   via?: "owner" | "link";
   resolvedAt?: string;
+  // When the requester last re-sent the owner email for a still-pending request.
+  remindedAt?: string;
   // Filed by opening an invite link that needs the owner's approval, rather than
   // through the request form. Holds that link's label ("" if it has none).
   fromLink?: string;
