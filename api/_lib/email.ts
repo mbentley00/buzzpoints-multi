@@ -162,7 +162,7 @@ export const publishApprovedBody = (setName: string, url: string, listed = false
 // Sent to the requester when a moderator declines the request. The set itself
 // is untouched — only the switch to public didn't happen.
 export const publishRejectedBody = (setName: string, reason: string) =>
-  wrap(`<p>Your request to make <strong>${esc(setName)}</strong> public wasn't approved.</p>${reason ? `<p><strong>Reason:</strong> ${esc(reason)}</p>` : ""}<p>The tournament itself is unchanged — its visibility stays as it was. You can ask again once it's three months old, or reply to the moderators if you think this was a mistake.</p>`);
+  wrap(`<p>Your request to make <strong>${esc(setName)}</strong> public wasn't approved.</p>${reason ? `<p><strong>Reason:</strong> ${esc(reason)}</p>` : ""}<p>The tournament itself is unchanged: its visibility stays as it was. You can ask again once that's resolved, or reply to the moderators if you think this was a mistake.</p>`);
 
 // A feature request / site bug report from the "Feature Requests" button. The
 // message is user-written, so it's escaped and only newlines become markup.

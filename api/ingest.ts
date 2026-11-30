@@ -16,6 +16,7 @@ import {
   readIndex, writeIndex, readSource, writeSource, writeCorrections, readCorrections,
   aggregateAndWrite, editionsOf, SetSource, isSetOwner,
   nextEditionId,
+  publicAttested, ATTEST_ERROR,
 } from "./_lib/sets.js";
 import { createTournament, createFromSource, updateFromSource, parseFiles, validLevel, cleanTdLink, cleanTournamentDate, normVisibility, CreateError, FileRef, ParsedEdition } from "./_lib/publish.js";
 import { parseYellowFruit } from "./_lib/yellowfruit.js";
@@ -587,6 +588,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!owner) return res.status(401).json({ error: "Log in to create a tournament." });
 
   const body = (req.body || {}) as Body;
+  {
+    const b = body as Body & { refreshSlug?: string; autoPublicAt?: string | null };
+    if ((normVisibility(b.visibility) === "public" || b.autoPublicAt) && !b.refreshSlug && !publicAttested(b) && !(await canModerate(owner)))
+      return res.status(400).json({ error: ATTEST_ERROR });
+  }
 
   // Async import from another Buzzpoints site, or a local native-file import
   // (browser drives start/edition/finish).

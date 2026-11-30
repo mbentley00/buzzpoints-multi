@@ -6,6 +6,7 @@ import { AuthNav } from "../components/Common";
 import { detectScoring } from "../detectScoring";
 import { uploadFiles } from "../upload";
 import { FileDrop } from "../components/FileDrop";
+import { PublicAttest, NO_ATTEST, attested } from "../components/PublicAttest";
 import { Visibility, TOURNAMENT_LEVELS, RoundWarning, BonusDiffWarning, difficultyOptions } from "../types";
 import { warningText } from "../components/SourceFiles";
 import { hasYearFirst, yearFirstSuggestion } from "../util";
@@ -94,6 +95,7 @@ export function CreateSet() {
   const zipInput = useRef<HTMLInputElement>(null);
   const [yfFile, setYfFile] = useState<File[]>([]);
   const [visibility, setVisibility] = useState<Visibility>("listed");
+  const [attest, setAttest] = useState(NO_ATTEST);
   const [autoPublish, setAutoPublish] = useState(true);
   const [autoPublishDate, setAutoPublishDate] = useState(plusYears(2));
   const [status, setStatus] = useState<string | null>(null);
@@ -234,7 +236,7 @@ export function CreateSet() {
       }
       setStatus("Building the tournament…");
       const autoPublicAt = visibility === "public" ? null : autoPublish ? new Date(autoPublishDate).toISOString() : null;
-      const fin = await importPost({ op: "import-finish", jobId: start.jobId, name: name.trim() || undefined, level, tdLink: tdLink.trim() || undefined, difficulty: difficulty || undefined, individual, visibility, autoPublicAt });
+      const fin = await importPost({ op: "import-finish", jobId: start.jobId, name: name.trim() || undefined, level, tdLink: tdLink.trim() || undefined, difficulty: difficulty || undefined, individual, visibility, autoPublicAt, attest });
       refreshIndex();
       navigate(`/set/${fin.slug}`);
     } catch (err) {
@@ -291,7 +293,7 @@ export function CreateSet() {
       const json = await ingestPostRetry({
         op: "local-create", jobId, editionCount,
         name: name.trim(), level, tdLink: tdLink.trim() || undefined, difficulty: difficulty || undefined, tournamentDate: tournamentDate || undefined,
-        scoring, hasBonuses, individual, visibility, autoPublicAt, ...(yf ? { yf } : {}),
+        scoring, hasBonuses, individual, visibility, autoPublicAt, attest, ...(yf ? { yf } : {}),
       }, (sec) => setStatus(`Server busy; retrying in ${sec}s…`));
       // Klaxon buzz points that came in the export: every press behind each
       // buzz, attached to the games now that they exist. A first-time poster's
@@ -391,7 +393,7 @@ export function CreateSet() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          name: name.trim(), level, tdLink: tdLink.trim() || undefined, difficulty: difficulty || undefined, tournamentDate: tournamentDate || undefined, scoring, hasBonuses, individual, visibility, autoPublicAt,
+          name: name.trim(), level, tdLink: tdLink.trim() || undefined, difficulty: difficulty || undefined, tournamentDate: tournamentDate || undefined, scoring, hasBonuses, individual, visibility, autoPublicAt, attest,
           packets: packetRefs, games: gameRefs, ...(yf ? { yf } : {}),
         }),
       });
@@ -406,6 +408,7 @@ export function CreateSet() {
   }
 
   const visDesc = VISIBILITY_OPTIONS.find((v) => v.id === visibility)?.desc;
+  const needsAttest = level !== "practice" && (visibility === "public" || autoPublish);
 
   return (
     <div className="app">
@@ -789,10 +792,12 @@ export function CreateSet() {
             </div>
           )}
 
+          {needsAttest && <PublicAttest value={attest} onChange={setAttest} />}
+
           {error && <div className="error-box">{error}</div>}
           {status && <div className="caveat">{status}</div>}
 
-          <button className="btn-primary" type="submit" disabled={busy}>
+          <button className="btn-primary" type="submit" disabled={busy || (needsAttest && !attested(attest))}>
             {busy ? "Working…" : mode === "import" ? "Import tournament" : "Create tournament"}
           </button>
         </form>

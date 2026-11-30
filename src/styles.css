@@ -1655,3 +1655,6 @@ a.auth-user:hover { color: #fff; text-decoration: underline; }
   .nav-group-btn { padding: 7px 8px; font-size: 14px; }
 }
 .home-edition { margin-top: 10px; max-width: 100%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); border-radius: 4px; padding: 6px 8px; font-size: 13px; }
+
+.decline-panel { display: flex; flex-direction: column; gap: 8px; max-width: 640px; padding: 4px 0 8px; }
+.decline-panel textarea { width: 100%; }

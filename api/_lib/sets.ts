@@ -223,6 +223,13 @@ export function effectiveVisibility(e: SetEntry): Visibility {
   return e.visibility ?? "listed";
 }
 // Does this user have *legitimate* (un-redacted) access to the set's content?
+// Whoever makes a set public, or schedules it to go public, vouches that they
+// speak for the set's editor and that nobody is still waiting to play it.
+export const publicAttested = (body: unknown) => {
+  const a = (body as { attest?: { editor?: unknown; clear?: unknown } } | null)?.attest;
+  return a?.editor === true && a?.clear === true;
+};
+export const ATTEST_ERROR = "Confirm you're the set's head editor (or have their permission) and that the set is clear for everyone.";
 export function canViewContent(e: SetEntry, user: string | null): boolean {
   if (effectiveVisibility(e) === "public") return true;
   if (!user) return false;

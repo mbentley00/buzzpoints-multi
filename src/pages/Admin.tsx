@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Navigate, useParams } from "react-router-dom";
 import { useAuth, Role } from "../auth";
 import { refreshIndex } from "../data";
@@ -19,6 +19,12 @@ interface AdminSet {
   numGames: number; numTeams: number; numPlayers: number; numTossups: number; rounds: number; createdAt: string;
 }
 interface PendingSub { id: string; by: string; byName: string; name: string; scoring: string; at: string; visibility: Visibility; }
+const DECLINE_REASONS = [
+  "The set isn't public yet: it's still being played or mirrored.",
+  "We couldn't confirm you're the set's head editor or have their permission.",
+  "The stats need fixing before they go public.",
+  "This set is already on the site.",
+];
 interface PublishReq { slug: string; name: string; by: string; at: string; createdAt: string; visibility: Visibility; }
 interface UserRow { email: string; name: string; institution: string | null; createdAt: string; role: Role; }
 
@@ -140,10 +146,12 @@ export function Admin() {
 
   const approvePublish = (q: PublishReq) =>
     run(`q:${q.slug}`, async () => { await postJson("/api/moderate", { op: "approve-publish", slug: q.slug }); refreshIndex(); await load(); });
+  // The decline panel open under one request: a stock reason ("" = custom) and a message.
+  const [declining, setDeclining] = useState<{ slug: string; reason: string; note: string } | null>(null);
   const rejectPublish = (q: PublishReq) => {
-    const reason = window.prompt(`Decline making "${q.name}" public? Reason (optional, emailed to ${q.by}):`, "");
-    if (reason === null) return; // cancelled
-    run(`q:${q.slug}`, async () => { await postJson("/api/moderate", { op: "reject-publish", slug: q.slug, reason }); await load(); });
+    if (!declining) return;
+    const reason = [declining.reason, declining.note.trim()].filter(Boolean).join(" ");
+    run(`q:${q.slug}`, async () => { await postJson("/api/moderate", { op: "reject-publish", slug: q.slug, reason }); setDeclining(null); await load(); });
   };
 
   const changeRole = (u: UserRow, role: Role) =>
@@ -233,7 +241,8 @@ export function Admin() {
                   <thead><tr><th>Tournament</th><th>Requested by</th><th>Currently</th><th>Uploaded</th><th>Requested</th><th>Actions</th></tr></thead>
                   <tbody>
                     {publishReqs.map((q) => (
-                      <tr key={q.slug}>
+                      <Fragment key={q.slug}>
+                      <tr>
                         <td><Link to={`/set/${q.slug}`}>{q.name}</Link></td>
                         <td className="mono" style={{ fontSize: 12 }}>{q.by}</td>
                         <td>{q.visibility}</td>
@@ -241,9 +250,28 @@ export function Admin() {
                         <td className="muted">{formatDate(q.at)}</td>
                         <td className="admin-actions">
                           <button className="btn-link" disabled={busy === `q:${q.slug}`} onClick={() => approvePublish(q)}>Approve</button>
-                          <button className="btn-link danger" disabled={busy === `q:${q.slug}`} onClick={() => rejectPublish(q)}>Decline</button>
+                          <button className="btn-link danger" disabled={busy === `q:${q.slug}`} onClick={() => setDeclining(declining?.slug === q.slug ? null : { slug: q.slug, reason: DECLINE_REASONS[0], note: "" })}>Decline</button>
                         </td>
                       </tr>
+                      {declining?.slug === q.slug && (
+                        <tr>
+                          <td colSpan={6}>
+                            <div className="decline-panel">
+                              <select value={declining.reason} onChange={(e) => setDeclining({ ...declining, reason: e.target.value })}>
+                                {DECLINE_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                                <option value="">Other (write it below)</option>
+                              </select>
+                              <textarea rows={2} value={declining.note} placeholder={declining.reason ? "Add a note (optional)" : "Reason"}
+                                onChange={(e) => setDeclining({ ...declining, note: e.target.value })} />
+                              <div>
+                                <button className="btn-primary btn-sm danger-btn" disabled={busy === `q:${q.slug}` || (!declining.reason && !declining.note.trim())} onClick={() => rejectPublish(q)}>Decline and email {q.by}</button>{" "}
+                                <button className="btn-link" onClick={() => setDeclining(null)}>Cancel</button>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>

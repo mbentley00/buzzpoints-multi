@@ -4,6 +4,7 @@ import { useSetCtx } from "../components/Layout";
 import { clearSetCache, refreshIndex } from "../data";
 import { Visibility, TOURNAMENT_LEVELS, difficultyOptions } from "../types";
 import { Loading } from "../components/Common";
+import { PublicAttest, NO_ATTEST, attested } from "../components/PublicAttest";
 import { RoundTagsEditor } from "../components/RoundTagsEditor";
 import { RoundAlignEditor, GameFilesEditor, UploadCleanup, RenamesEditor } from "../components/SourceFiles";
 import { MetaMapEditor } from "../components/MetaMapEditor";
@@ -74,6 +75,10 @@ export function Settings() {
   const [loading, setLoading] = useState(true);
   const [visibility, setVisibility] = useState<Visibility>("listed");
   const [autoPublish, setAutoPublish] = useState(false);
+  // What's saved, so vouching is asked only when this save makes it (more) public.
+  const [savedVis, setSavedVis] = useState<Visibility>("listed");
+  const [savedAuto, setSavedAuto] = useState<string | null>(null);
+  const [attest, setAttest] = useState(NO_ATTEST);
   // Whether viewers may propose buzz corrections / renames.
   const [allowRequests, setAllowRequests] = useState(true);
   const [date, setDate] = useState("");
@@ -134,7 +139,9 @@ export function Settings() {
       .then(({ ok, d }) => {
         if (!ok) throw new Error(d.error || "Failed to load settings");
         setVisibility(d.visibility);
+        setSavedVis(d.visibility);
         setAutoPublish(!!d.autoPublicAt);
+        setSavedAuto(d.autoPublicAt ?? null);
         setAllowRequests(d.allowRequests !== false);
         setDate(toDateInput(d.autoPublicAt) || new Date(Date.now() + 2 * 365 * 864e5).toISOString().slice(0, 10));
         setInvites(d.invites || []);
@@ -257,7 +264,7 @@ export function Settings() {
     try {
       const notes: string[] = [];
       const autoPublicAt = visibility === "public" || level === "practice" ? null : autoPublish ? new Date(date).toISOString() : null;
-      const s = await postJson("/api/manage", { slug, op: "settings", visibility, autoPublicAt, allowRequests });
+      const s = await postJson("/api/manage", { slug, op: "settings", visibility, autoPublicAt, allowRequests, attest });
       if (s.publicPending) {
         // The switch wasn't applied: it's queued for a moderator.
         setPublicPending(true);
@@ -266,6 +273,9 @@ export function Settings() {
         setAutoPublish(!!s.autoPublicAt);
         notes.push(`Making it ${s.pendingVisibility === "listed" ? "listed" : "public"} needs a moderator. You'll get an email.`);
       } else setPublicPending(false);
+      setSavedVis(s.visibility ?? visibility);
+      setSavedAuto(s.autoPublicAt ?? null);
+      setAttest(NO_ATTEST);
       refreshIndex();
       setMsg(["Saved.", ...notes].join(" "));
     } catch (e) {
@@ -403,6 +413,10 @@ export function Settings() {
 
   const isResults = meta?.kind === "results";
   const visDesc = VIS_OPTIONS.find((v) => v.id === visibility)?.desc;
+  const autoIso = visibility !== "public" && autoPublish && date ? new Date(date).toISOString() : null;
+  const needsAttest = level !== "practice" && (
+    (visibility === "public" && savedVis !== "public") ||
+    (autoIso !== null && (!savedAuto || Date.parse(savedAuto) !== Date.parse(autoIso))));
   const activeLinks = links.filter((l) => !l.revoked);
   const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -655,7 +669,8 @@ export function Settings() {
               <input type="checkbox" checked={allowRequests} onChange={(e) => setAllowRequests(e.target.checked)} />
               <span>Let viewers suggest corrections</span>
             </label>
-            <button className="btn-primary" disabled={busy} onClick={saveVisibility}>{busy ? "Saving…" : "Save"}</button>
+            {needsAttest && <PublicAttest value={attest} onChange={setAttest} />}
+            <button className="btn-primary" disabled={busy || (needsAttest && !attested(attest))} onClick={saveVisibility}>{busy ? "Saving…" : "Save"}</button>
           </div>
         </Sec>
 

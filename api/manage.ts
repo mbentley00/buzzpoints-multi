@@ -19,6 +19,7 @@ import {
   isSetOwner, isPrimaryOwner, ownerEmails, requestsAllowed, needsPublishApproval, isPractice, practiceVisibility,
   isTournamentDate, readReplacements, writeReplacements,
   nextEditionId,
+  publicAttested, ATTEST_ERROR,
 } from "./_lib/sets.js";
 import {
   applyReplacements, scanMissingQuestions, replacementCandidates, suggestReplacement, replacementKey, QuestionReplacement,
@@ -401,6 +402,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // client nulls it when the owner picks Public, and losing the date on a
       // request that wasn't granted would silently cancel their auto-publish.
       const mod = await canModerate(user);
+      const newAutoPublic = typeof body.autoPublicAt === "string" &&
+        Date.parse(body.autoPublicAt) !== (entry.autoPublicAt ? Date.parse(entry.autoPublicAt) : NaN);
+      if (!mod && ((v === "public" && entry.visibility !== "public") || newAutoPublic) && !publicAttested(body))
+        return res.status(400).json({ error: ATTEST_ERROR });
       // A first post that skipped review by going up Private hasn't been looked
       // at by anyone, so leaving Private — into the list or out to the public —
       // goes through the same moderator approval. Once its owner has a reviewed

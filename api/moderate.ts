@@ -168,7 +168,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       // reject: the set keeps its current visibility, only the request is closed
       await writeIndex(index);
-      const reason = String(body.reason || "").slice(0, 300);
+      const reason = String(body.reason || "").slice(0, 1000);
       await sendEmail({ to: requester, subject: `Public request declined — ${entry.name}`, html: publishRejectedBody(entry.name, reason) });
       return res.status(200).json({ ok: true });
     }
