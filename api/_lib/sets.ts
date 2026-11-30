@@ -2,7 +2,7 @@
 // re-aggregation helper used by ingest and the edit endpoints.
 import { put, del } from "@vercel/blob";
 import { readBlobJson } from "./blob.js";
-import { aggregate, bonusFilesFromImported, ImportedBonus, PacketFile, GameFile, Correction, BonusCorrection, bnCorrKeyOf, VirtualCategory, Rename, renameKind, MetaMap, CatParents, TagEdits, BonusDiffs, AggregateConfig, TuhCorrection, tuhCorrKey } from "./aggregate.js";
+import { aggregate, liftPacketTags, bonusFilesFromImported, ImportedBonus, PacketFile, GameFile, Correction, BonusCorrection, bnCorrKeyOf, VirtualCategory, Rename, renameKind, MetaMap, CatParents, TagEdits, BonusDiffs, AggregateConfig, TuhCorrection, tuhCorrKey } from "./aggregate.js";
 import { getScoring } from "./scoring.js";
 import { isModaqGame, modaqToQbj } from "./modaqGame.js";
 import { buildSearchDoc, invalidateSearchDoc, SEARCH_FILE } from "./searchIndex.js";
@@ -35,6 +35,7 @@ export interface SetSource {
 export function editionsOf(s: SetSource): Edition[] {
   const eds = s.editions && s.editions.length ? s.editions : [{ id: "e0", label: "Original", packets: s.packets || [], games: s.games || [] }];
   for (const e of eds) {
+    for (const p of e.packets || []) if (p) liftPacketTags(p);
     const games = e.games || [];
     for (let i = 0; i < games.length; i++) {
       const g = games[i];

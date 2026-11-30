@@ -516,7 +516,36 @@ export function metaFields(meta?: string): string[] {
   s = s.replace(/&lt;/g, "<").replace(/&gt;/g, ">");
   s = s.split("~")[0].split(">")[0].replace(/^\s*</, "");
   s = s.replace(/�/g, "-").replace(/\s*[–—]\s*/g, " - ");
-  return s.split(",").map((p) => p.trim().replace(/>+$/, "").trim());
+  return s.split(",").map((p) => dotCode(p.trim().replace(/>+$/, "").trim()));
+}
+
+// Some packets tag questions with a dotted path code — "<.Hist/Euro/Com>",
+// "<.sci/phys>" — rather than a named category. Read it as the subject levels
+// this app uses everywhere else: "Hist - Euro - Com", "Sci - Phys".
+function dotCode(f: string): string {
+  const m = /^\.([A-Za-z][\w&]*(?:\/[\w&]+)*)$/.exec(f);
+  if (!m) return f;
+  return m[1].split("/").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" - ");
+}
+
+// The packet parser only fills `metadata` when the tag sits on a line of its
+// own. A tag at the end of the answer line ("Lusiads <.Lit/Euro>") stays in
+// the answer text, leaving the question uncategorized. Move it out. Only the
+// escaped form is read: a raw "<…>" at the end of an answer is HTML.
+const ANSWER_TAG = /\s*&lt;([^<>]*?)&gt;\s*$/;
+export function liftAnswerTag<T extends { metadata?: string }>(q: T, answer: string | undefined, setAnswer: (a: string) => void): void {
+  if (!q || q.metadata || !answer) return;
+  const m = ANSWER_TAG.exec(answer);
+  if (!m || !m[1].trim()) return;
+  q.metadata = `<${m[1].trim()}>`;
+  setAnswer(answer.slice(0, m.index).replace(/\s+$/, ""));
+}
+export function liftPacketTags(p: PacketFile): void {
+  for (const t of p.tossups || []) if (t) liftAnswerTag(t, t.answer, (a) => { t.answer = a; });
+  for (const b of p.bonuses || []) {
+    const ans = b?.answers;
+    if (ans?.length) liftAnswerTag(b, ans[ans.length - 1], (a) => { ans[ans.length - 1] = a; });
+  }
 }
 
 export type MetaRole = "category" | "tag" | "ignore";
