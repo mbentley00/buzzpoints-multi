@@ -22,11 +22,10 @@ const HS_DIFFICULTIES = [
   { id: "regs+", label: "Regs+" },
   { id: "nationals", label: "Nationals" },
 ];
-const DOT_NAMES: Record<string, string> = { "1": "Easy", "2": "Medium", "3": "Regionals", "4": "Nationals" };
-const dots = (n: number) => "●".repeat(Math.floor(n)) + (n % 1 ? "◐" : "");
-const DOT_DIFFICULTIES = ["1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5"].map((id) => ({
+const NUMERIC_NAMES: Record<string, string> = { "1": "Easy", "2": "Medium", "3": "Regionals", "4": "Nationals" };
+const NUMERIC_DIFFICULTIES = ["1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5"].map((id) => ({
   id,
-  label: `${dots(Number(id))} ${id}${DOT_NAMES[id] ? ` — ${DOT_NAMES[id]}` : ""}`,
+  label: `${id}${NUMERIC_NAMES[id] ? ` — ${NUMERIC_NAMES[id]}` : ""}`,
 }));
 // Cross-tournament subject buckets for the search filter. Ids match the
 // server's CATEGORY_BUCKETS in api/_lib/categories.ts, which is what folds each
@@ -48,14 +47,14 @@ export const CATEGORY_BUCKETS: { id: string; label: string }[] = [
 
 export function difficultyOptions(level?: string): { id: string; label: string }[] {
   if (level === "hs") return HS_DIFFICULTIES;
-  if (level === "college" || level === "open") return DOT_DIFFICULTIES;
+  if (level === "college" || level === "open") return NUMERIC_DIFFICULTIES;
   return [];
 }
-// Short form for badges: "Regs+", or "●●●◐ 3.5".
+// Short form for badges: "Regs+", or "3.5".
 export function difficultyLabel(level?: string, id?: string): string {
   if (!id) return "";
   if (level === "hs") return HS_DIFFICULTIES.find((d) => d.id === id)?.label ?? id;
-  if (level === "college" || level === "open") return `${dots(Number(id))} ${id}`;
+  if (level === "college" || level === "open") return id;
   return "";
 }
 
