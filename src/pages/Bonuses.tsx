@@ -39,7 +39,22 @@ export function Bonuses() {
       </div>
     );
 
-  const columns: Column<BonusRow>[] = [
+  // A set that doesn't mark difficulties (or marks them on only a few bonuses)
+  // would leave Easy/Medium/Hard blank; show its parts in packet order instead.
+  const byPart = useMemo(() => {
+    const all = data ?? [];
+    if (!all.length || !all.every((b) => b.partAnswers)) return false;
+    const marked = all.filter((b) => b.easyAnswer !== null && b.medAnswer !== null && b.hardAnswer !== null).length;
+    return marked * 2 < all.length;
+  }, [data]);
+  const nParts = byPart ? Math.max(3, ...(data ?? []).map((b) => b.partAnswers?.length ?? 0)) : 0;
+  const partColumns: Column<BonusRow>[] = Array.from({ length: nParts }, (_, i) => ({
+    key: `p${i}`,
+    label: `Part ${i + 1}`,
+    sortVal: (b: BonusRow) => b.partPcts?.[i] ?? -1,
+    render: (b: BonusRow) => partCell(b.partAnswers?.[i] ?? null, b.partPcts?.[i] ?? null),
+  }));
+  const diffColumns: Column<BonusRow>[] = [
     {
       key: "rn",
       label: "Rd/#",
@@ -57,6 +72,7 @@ export function Bonuses() {
     { key: "med", label: "Medium", sortVal: (b) => b.medPct ?? -1, render: (b) => partCell(b.medAnswer, b.medPct) },
     { key: "hard", label: "Hard", sortVal: (b) => b.hardPct ?? -1, render: (b) => partCell(b.hardAnswer, b.hardPct) },
   ];
+  const columns = byPart ? [...diffColumns.slice(0, 4), ...partColumns] : diffColumns;
 
   return (
     <div>

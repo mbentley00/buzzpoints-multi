@@ -465,6 +465,9 @@ export interface BonusRow {
   easyAnswer: string | null;
   medAnswer: string | null;
   hardAnswer: string | null;
+  // Every part in packet order; absent on sets not rebuilt since it was added.
+  partAnswers?: string[];
+  partPcts?: number[];
   tags?: string[];
 }
 

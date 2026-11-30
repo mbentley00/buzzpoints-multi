@@ -1984,6 +1984,7 @@ export function aggregate(
         id, round: b.round, num: b.num, category: b.category, subcategory: b.subcategory, tags: b.tags, heard, ppb,
         easyPct: byDiff.e?.convPct ?? null, medPct: byDiff.m?.convPct ?? null, hardPct: byDiff.h?.convPct ?? null,
         easyAnswer: byDiff.e?.answer ?? null, medAnswer: byDiff.m?.answer ?? null, hardAnswer: byDiff.h?.answer ?? null,
+        partAnswers: partConv.map((r) => r.answer as string), partPcts: partConv.map((r) => r.convPct as number),
       });
       bnDetail[id] = {
         id, round: b.round, num: b.num, category: b.category, subcategory: b.subcategory, tags: b.tags, leadin: b.leadin,
@@ -2639,6 +2640,7 @@ export function bonusFilesFromImported(list: ImportedBonus[], virtualCats: Virtu
       id, round: b.round, num: b.num, category: main, subcategory: sub, heard, ppb,
       easyPct: byDiff.e?.convPct ?? null, medPct: byDiff.m?.convPct ?? null, hardPct: byDiff.h?.convPct ?? null,
       easyAnswer: byDiff.e?.answer ?? null, medAnswer: byDiff.m?.answer ?? null, hardAnswer: byDiff.h?.answer ?? null,
+      partAnswers: partConv.map((r) => r.answer as string), partPcts: partConv.map((r) => r.convPct as number),
     });
     bnDetail[id] = {
       id, round: b.round, num: b.num, category: main, subcategory: sub, leadin: b.leadin || "",
