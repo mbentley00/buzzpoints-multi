@@ -640,7 +640,8 @@ h2 { font-size: 16px; font-weight: 700; margin: 26px 0 10px; }
 .round-warn .cat-warn-list li { display: list-item; list-style: disc; margin-left: 18px; }
 
 /* Owner repair for bonuses whose difficulty marks can't be right (Settings). */
-.bndiff-table { max-width: 1080px; }
+.srcfiles-table.bndiff-table { max-width: 1080px; }
+.bndiff-table td:nth-child(4) { min-width: 30rem; }
 .bndiff-table td, .bndiff-table th { vertical-align: top; }
 /* Fixed widths for the three narrow columns so the part rows get the space they
    need, and so "Round 9, bonus 19" stops wrapping one word per line. */
@@ -662,7 +663,7 @@ h2 { font-size: 16px; font-weight: 700; margin: 26px 0 10px; }
 .bndiff-parts li {
   counter-increment: bndiff-part;
   display: grid;
-  grid-template-columns: 1.4rem minmax(0, 1fr) 4.2rem 9.5rem;
+  grid-template-columns: 1.4rem minmax(10rem, 1fr) 4.2rem 9.5rem;
   align-items: center;
   column-gap: 10px;
   row-gap: 2px;
