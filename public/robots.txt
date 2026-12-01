@@ -1,0 +1,7 @@
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: *
+Allow: /api/data
+Allow: /api/index
+Disallow: /api/

@@ -13,8 +13,7 @@
 // The file is `_search.json`: /api/data refuses any underscore-prefixed file, and
 // this one carries question text, so it must never be served raw. Search results
 // go through canViewContent in api/index.ts instead.
-import { put } from "@vercel/blob";
-import { readBlobJson } from "./blob.js";
+import { readBlobJson, putJson } from "./blob.js";
 import { categoryBuckets, CategoryBucket } from "./categories.js";
 import { htmlToText } from "./html.js";
 
@@ -140,7 +139,7 @@ export async function getSearchDoc(slug: string): Promise<SearchDoc | null> {
     ]);
     if (!tu && !pl) return null;
     doc = buildSearchDoc({ "tossups_detail.json": tu, "bonuses_detail.json": bn, "players.json": pl, "players_detail.json": pd });
-    put(`sets/${slug}/${SEARCH_FILE}`, JSON.stringify(doc), { access: "private", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true })
+    putJson(`sets/${slug}/${SEARCH_FILE}`, doc)
       .catch((e) => console.warn(`[search-index] couldn't write ${slug}: ${(e as Error).message}`));
   }
   cache.set(slug, { at: Date.now(), doc });

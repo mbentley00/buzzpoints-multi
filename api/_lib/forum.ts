@@ -12,8 +12,7 @@
 //    (subject, text, poster name, and a Unix-seconds time), see toPhpbb();
 //  - each carries an empty `phpbb` slot for the ids a sync would assign
 //    (forum_id / topic_id / post_id), so a second sync can match rows it made.
-import { put } from "@vercel/blob";
-import { readBlobJson } from "./blob.js";
+import { readBlobJson, putJson } from "./blob.js";
 
 export const FORUM_FILE = "_forum.json";
 export const MAX_TITLE = 120;
@@ -74,9 +73,7 @@ export async function readForum(slug: string): Promise<ForumData> {
   return { ...empty(), ...(d || {}) };
 }
 export async function writeForum(slug: string, data: ForumData) {
-  await put(`sets/${slug}/${FORUM_FILE}`, JSON.stringify(data), {
-    access: "private", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true,
-  });
+  await putJson(`sets/${slug}/${FORUM_FILE}`, data);
 }
 
 // Everyone who has written in a thread and would want to hear about a reply:

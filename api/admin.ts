@@ -7,11 +7,10 @@
 //   GET  /api/admin?op=publish-reminders -> the daily cron that nudges owners of
 //        six-month-old non-public tournaments (add &dry=1 to preview)
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { put } from "@vercel/blob";
 import fs from "node:fs";
 import path from "node:path";
 import { currentUser, getRole } from "./_lib/auth.js";
-import { readBlobJson } from "./_lib/blob.js";
+import { readBlobJson, putJson } from "./_lib/blob.js";
 import { applyBonusFills, BonusFill } from "./_lib/bonusFill.js";
 import { readIndex, writeIndex, readSource, writeSource, aggregateAndWrite, readCorrections, effectiveVisibility, ownerEmails, SetEntry, isTournamentDate } from "./_lib/sets.js";
 import { sendEmail, appUrl, publishReminderBody } from "./_lib/email.js";
@@ -41,8 +40,7 @@ interface Backup {
   files: Record<string, unknown>;
 }
 
-const writeJson = (path: string, obj: unknown) =>
-  put(path, JSON.stringify(obj), { access: "private", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true });
+const writeJson = (path: string, obj: unknown) => putJson(path, obj);
 
 async function collect(paths: readonly string[], prefix = ""): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};

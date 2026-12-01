@@ -8,9 +8,9 @@
 // see. A name blocklist is enforced for everyone.
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import crypto from "node:crypto";
-import { put, del } from "@vercel/blob";
+import { del } from "@vercel/blob";
 import { SCORINGS } from "./_lib/scoring.js";
-import { readBlobJson } from "./_lib/blob.js";
+import { readBlobJson, putJson } from "./_lib/blob.js";
 import { currentUser, isAdminEmail, canModerate, loadUsers, moderatorEmails, signPurpose } from "./_lib/auth.js";
 import {
   readIndex, writeIndex, readSource, writeSource, writeCorrections, readCorrections,
@@ -38,7 +38,7 @@ export const config = { maxDuration: 60 };
 interface ImportJob { base: string; by: string; editions: { slug: string; name: string }[]; imported: number[]; values: number[]; hasBonuses: boolean; createdAt: string; flavor?: "rsc" | "static"; }
 const jobPath = (id: string) => `imports/${id}.json`;
 const edPath = (id: string, i: number) => `imports/${id}-e${i}.json`;
-const writeJson = (path: string, obj: unknown) => put(path, JSON.stringify(obj), { access: "private", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true });
+const writeJson = (path: string, obj: unknown) => putJson(path, obj);
 
 async function handleImport(body: any, owner: string, res: VercelResponse) {
   // Discover what a Buzzpoints URL points at (for the admin bulk import).

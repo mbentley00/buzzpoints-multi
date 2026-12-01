@@ -1,6 +1,7 @@
 // Shared set storage: raw source, corrections, requests, the set index, and the
 // re-aggregation helper used by ingest and the edit endpoints.
 import { put, del } from "@vercel/blob";
+import { putJson, purgeSets } from "./blob.js";
 import { readBlobJson } from "./blob.js";
 import { aggregate, liftPacketTags, bonusFilesFromImported, ImportedBonus, PacketFile, GameFile, Correction, BonusCorrection, bnCorrKeyOf, VirtualCategory, Rename, renameKind, MetaMap, CatParents, TagEdits, BonusDiffs, AggregateConfig, TuhCorrection, tuhCorrKey } from "./aggregate.js";
 import { getScoring } from "./scoring.js";
@@ -326,9 +327,7 @@ export interface CorrectionRequest {
 }
 
 async function writeJson(path: string, obj: unknown) {
-  await put(path, JSON.stringify(obj), {
-    access: "private", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true,
-  });
+  await putJson(path, obj);
 }
 
 export const readIndex = () => readBlobJson<{ sets: SetEntry[] }>("sets/index.json", false).then((d) => d || { sets: [] });
@@ -600,6 +599,7 @@ export const readLinks = (slug: string) => readBlobJson<InviteLink[]>(`sets/${sl
 export const writeLinks = (slug: string, r: InviteLink[]) => writeJson(`sets/${slug}/_links.json`, r);
 
 async function writeFiles(prefix: string, files: Record<string, unknown>) {
+  const slug = /^sets\/([a-z0-9-]+)\//.exec(prefix)?.[1];
   await Promise.all(
     Object.entries(files).map(([rel, obj]) =>
       put(`${prefix}${rel}`, JSON.stringify(obj), {
@@ -607,6 +607,7 @@ async function writeFiles(prefix: string, files: Record<string, unknown>) {
       })
     )
   );
+  if (slug) await purgeSets([slug]);
 }
 
 // Merge editions' packets by (round, position); the LATEST edition that defines a

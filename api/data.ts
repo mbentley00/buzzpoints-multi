@@ -1,7 +1,9 @@
 // Read proxy for a set's computed JSON (private Blob -> client).
 // GET /api/data?path=sets/<slug>/<file>
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { readBlobText } from "./_lib/blob.js";
+import { gzipSync } from "node:zlib";
+import { addCacheTag } from "@vercel/functions";
+import { readBlobText, setCacheTag } from "./_lib/blob.js";
 import { currentUser, getRole } from "./_lib/auth.js";
 import { getSetEntry, canView, canViewContent, effectiveVisibility, redactContent, CONTENT_FILES } from "./_lib/sets.js";
 
@@ -48,8 +50,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // above is keyed on, so the notice and the bytes can no longer disagree.
     // Sent on every file, not just maskable ones, so any request answers it.
     res.setHeader("x-bp-content", legit || revealing ? "full" : "redacted");
-    // Only effectively-public content is cacheable by shared caches.
-    res.setHeader("cache-control", legit && effectiveVisibility(entry) === "public" ? "public, max-age=30, stale-while-revalidate=300" : "private, no-store");
+    // Only effectively-public content is cacheable by shared caches. The CDN
+    // keeps it for a week under the set's tag; every write to the set purges
+    // that tag (putJson / purgeSets), so edits still show up immediately.
+    if (legit && effectiveVisibility(entry) === "public") {
+      res.setHeader("cache-control", "public, max-age=30");
+      res.setHeader("vercel-cdn-cache-control", "max-age=604800");
+      await addCacheTag(setCacheTag(m[1]));
+    } else {
+      res.setHeader("cache-control", "private, no-store");
+    }
+    res.setHeader("vary", "accept-encoding");
+    // These files run to megabytes of JSON; sending them compressed cuts the
+    // transfer between function and CDN, which is what's billed.
+    if (/\bgzip\b/.test(String(req.headers["accept-encoding"] || "")) && text.length > 1024) {
+      res.setHeader("content-encoding", "gzip");
+      return res.status(200).send(gzipSync(text));
+    }
     return res.status(200).send(text);
   } catch (e) {
     return res.status(500).json({ error: (e as Error).message });
