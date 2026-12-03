@@ -78,6 +78,16 @@ test("a sub's partial-game category TUH is never below the tossups they buzzed o
   assert.deepEqual(checkIntegrity(out), []);
 });
 
+test("team PP20TUH doesn't depend on how many players the team seats", () => {
+  const g = game(1, 20, { Solo: ["Ari"], Four: ["Bea", "Cy", "Dee", "Eli"] }, [
+    { q: 1, player: "Ari", team: "Solo", value: 10 },
+    { q: 2, player: "Bea", team: "Four", value: 10 },
+  ]);
+  const out: any = aggregate([packet(1, Array(20).fill("History"))] as any, [g] as any, cfg);
+  for (const t of out["teams.json"]) assert.equal(t.pp20tuh, 10, t.name);
+  assert.deepEqual(checkIntegrity(out), []);
+});
+
 test("the same buzz listed several times counts once", () => {
   const packets = [packet(1, Array(5).fill("History"))];
   const g: any = game(1, 5, { A: ["Arunn"], B: ["Cy"] }, [{ q: 1, player: "Arunn", team: "A", value: 10 }]);

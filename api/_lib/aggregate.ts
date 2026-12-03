@@ -2155,9 +2155,9 @@ export function aggregate(
       ppg: g ? round1(totpts / g) : 0, powers: s.powers, gets: s.gets, incorrect: s.incorrect,
       firstBuzzes: firstTm.get(name) || 0, top3Buzzes: top3Tm.get(name) || 0,
       bonusesHeard: s.bonusesHeard, ppb: s.bonusesHeard ? Math.round((100 * s.bonusPts) / s.bonusesHeard) / 100 : 0,
-      pp20tuh: s.tuh ? round1((20 * s.tuPts) / s.tuh) : 0,
-      // fullTuh, not tuh: a team heard every tossup read in its games, whether or
-      // not the source listed a player against each one.
+      // fullTuh, not the players' summed TUH: a team hears each tossup once,
+      // however many players it seats.
+      pp20tuh: s.fullTuh ? round1((20 * s.tuPts) / s.fullTuh) : 0,
       bpa: bpaOf(s.unread, s.fullTuh),
     };
     teams.push(row);
