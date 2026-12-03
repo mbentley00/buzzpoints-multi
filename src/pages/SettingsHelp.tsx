@@ -114,7 +114,7 @@ export function SettingsHelp() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <Link to="/" className="brand">Buzzpoints</Link>
+          <Link to="/" className="brand">Buzzpoints.org</Link>
           <nav className="nav">
             <Link to="/" className="nav-link">Tournaments</Link>
             <Link to="/about" className="nav-link">About</Link>

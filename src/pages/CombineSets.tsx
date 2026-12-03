@@ -68,7 +68,7 @@ export function CombineSets() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <Link to="/" className="brand">Buzzpoints</Link>
+          <Link to="/" className="brand">Buzzpoints.org</Link>
           <nav className="nav"><Link to="/search" className="nav-link">Search across tournaments</Link></nav>
           <div className="topbar-auth"><AuthNav /></div>
         </div>

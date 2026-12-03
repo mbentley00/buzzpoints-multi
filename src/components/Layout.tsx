@@ -164,7 +164,7 @@ export function SetLayout() {
   const setName = entry?.name ?? meta?.setName;
   const section = seg[0] === "category" && seg[3] === "players" ? "Category players" : SECTION_TITLES[seg[0] ?? ""];
   useEffect(() => {
-    if (!ownTitle && setName) document.title = [section, setName, "Buzzpoints"].filter(Boolean).join(" · ");
+    if (!ownTitle && setName) document.title = [section, setName, "Buzzpoints.org"].filter(Boolean).join(" · ");
   }, [ownTitle, section, setName]);
   const ctx: SetCtx = { meta: meta as Meta, slug, scope, editions, owner, isOwner, user, allowRequests, level: entry?.level, tdLink: entry?.tdLink, difficulty: entry?.difficulty, combinedFrom: entry?.combinedFrom, tags, tournamentDate: entry?.tournamentDate, forum: !!entry?.forum, forumUnread: entry?.forumUnread ?? 0, pendingAccess };
   // A player's or a team's id is assigned per aggregation scope: ids are handed
@@ -284,7 +284,7 @@ export function SetLayout() {
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="brand" title="All tournaments">
-            Buzzpoints
+            Buzzpoints.org
           </Link>
           {meta?.setName && (
             <NavLink to={base} end className={({ isActive }) => "brand-set" + (isActive ? " active" : "")} title={meta.setName}>

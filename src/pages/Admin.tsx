@@ -172,7 +172,7 @@ export function Admin() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <Link to="/" className="brand">Buzzpoints</Link>
+          <Link to="/" className="brand">Buzzpoints.org</Link>
           <nav className="nav"><AuthNav /></nav>
         </div>
       </header>

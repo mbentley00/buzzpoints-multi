@@ -126,7 +126,7 @@ export function Landing() {
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="brand">
-            Buzzpoints
+            Buzzpoints.org
           </Link>
           <nav className="nav">
             <Link to="/search" className="nav-link">
@@ -141,7 +141,7 @@ export function Landing() {
       </header>
       <main className="content">
         <div className="hero">
-          <h1>Buzzpoints</h1>
+          <h1>Buzzpoints.org</h1>
           <p>
             <Link to="/about" className="link">About</Link>
           </p>

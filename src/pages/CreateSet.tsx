@@ -415,7 +415,7 @@ export function CreateSet() {
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="brand">
-            Buzzpoints
+            Buzzpoints.org
           </Link>
           <nav className="nav">
             <Link to="/search" className="nav-link">Search across tournaments</Link>

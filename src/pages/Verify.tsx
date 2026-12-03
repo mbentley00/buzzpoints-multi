@@ -33,7 +33,7 @@ export function Verify() {
 
   return (
     <div className="app">
-      <header className="topbar"><div className="topbar-inner"><Link to="/" className="brand">Buzzpoints</Link></div></header>
+      <header className="topbar"><div className="topbar-inner"><Link to="/" className="brand">Buzzpoints.org</Link></div></header>
       <main className="content">
         <h1>Email verification</h1>
         {state === "working" && <p className="loading">Verifying…</p>}
