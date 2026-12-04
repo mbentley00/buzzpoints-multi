@@ -97,6 +97,7 @@ export const VIS_LABEL: Record<string, string> = { public: "Public", listed: "Li
 // `lead` carries the tense: an existing tournament "is currently", a queued
 // submission "would be created as". Absent/unknown visibility renders nothing
 // rather than guessing at one.
+const attestLine = (a: string | undefined) => (a ? `<p><strong>${esc(a)}</strong></p>` : "");
 const visLine = (visibility: string | undefined | null, lead: string) => {
   const v = String(visibility || "");
   if (!VIS_MEANING[v]) return "";
@@ -141,8 +142,8 @@ export const noteRequestBody = (requester: string, setName: string, summary: str
 // The submission isn't a set yet, so its visibility is the one the submitter
 // ASKED for — worth stating next to a button labelled "publish", which for a
 // private submission publishes it to nobody.
-export const submissionPendingBody = (submitter: string, setName: string, reviewUrl: string, approveUrl: string, visibility?: string) =>
-  wrap(`<p><strong>${esc(submitter)}</strong> submitted their first tournament, <strong>${esc(setName)}</strong>, for review.</p><p>It won't be published until you approve it.</p>${visLine(visibility, "They asked for it to be")}${btn(approveUrl, "Approve & publish")}<p style="font-size:13px;color:#555">Want to look first? <a href="${reviewUrl}">Review it in the dashboard</a>.</p>`);
+export const submissionPendingBody = (submitter: string, setName: string, reviewUrl: string, approveUrl: string, visibility?: string, attestation?: string) =>
+  wrap(`<p><strong>${esc(submitter)}</strong> submitted their first tournament, <strong>${esc(setName)}</strong>, for review.</p><p>It won't be published until you approve it.</p>${visLine(visibility, "They asked for it to be")}${attestLine(attestation)}${btn(approveUrl, "Approve & publish")}<p style="font-size:13px;color:#555">Want to look first? <a href="${reviewUrl}">Review it in the dashboard</a>.</p>`);
 
 // Sent to the submitter once their first tournament is approved.
 export const submissionApprovedBody = (setName: string, url: string) =>
@@ -150,8 +151,8 @@ export const submissionApprovedBody = (setName: string, url: string) =>
 
 // Sent to moderators/admins when the owner of a fresh upload asks to make it
 // public (uploads younger than three months need approval; imports don't).
-export const publishRequestBody = (requester: string, setName: string, uploaded: string, reviewUrl: string) =>
-  wrap(`<p><strong>${esc(requester)}</strong> wants to make <strong>${esc(setName)}</strong> public.</p><p>The tournament was uploaded ${esc(uploaded)} — less than three months ago, so going public needs a moderator's approval. Until someone approves it, it stays as it is.</p>${btn(reviewUrl, "Review in the dashboard")}`);
+export const publishRequestBody = (requester: string, setName: string, uploaded: string, reviewUrl: string, attestation?: string) =>
+  wrap(`<p><strong>${esc(requester)}</strong> wants to make <strong>${esc(setName)}</strong> public.</p><p>The tournament was uploaded ${esc(uploaded)} — less than three months ago, so going public needs a moderator's approval. Until someone approves it, it stays as it is.</p>${attestLine(attestation)}${btn(reviewUrl, "Review in the dashboard")}`);
 
 // Sent to the owners once a moderator approves the request.
 export const publishApprovedBody = (setName: string, url: string, listed = false) =>

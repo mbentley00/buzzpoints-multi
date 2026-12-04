@@ -103,7 +103,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // moderator's approval for that) — small enough to scan off the index.
       const publishRequests = (await readIndex()).sets
         .filter((e) => e.publicPending)
-        .map((e) => ({ slug: e.slug, name: e.name, by: e.publicPending!.by, at: e.publicPending!.at, createdAt: e.createdAt, visibility: e.visibility }))
+        .map((e) => ({ slug: e.slug, name: e.name, by: e.publicPending!.by, at: e.publicPending!.at, createdAt: e.createdAt, visibility: e.visibility, attestation: e.publicAttestation }))
         .sort((a, b) => (a.at < b.at ? -1 : 1));
       const out: any = {
         role,

@@ -16,9 +16,9 @@ import {
   readIndex, writeIndex, readSource, writeSource, writeCorrections, readCorrections,
   aggregateAndWrite, editionsOf, SetSource, isSetOwner,
   nextEditionId,
-  publicAttested, ATTEST_ERROR,
 } from "./_lib/sets.js";
 import { createTournament, createFromSource, updateFromSource, parseFiles, validLevel, cleanTdLink, cleanTournamentDate, normVisibility, CreateError, FileRef, ParsedEdition } from "./_lib/publish.js";
+import { attestationOf, attestationText, ATTEST_ERROR } from "./_lib/attest.js";
 import { parseYellowFruit } from "./_lib/yellowfruit.js";
 import { combineSets, CombineBody } from "./_lib/combine.js";
 import { scrapeEdition, scrapeBonusResults, applyBonusResults, applyBonusText, listEditions, listSets, setEditions, parseTarget, slugToName, scoringFor, setNameFrom } from "./_lib/importBuzzpoints.js";
@@ -129,7 +129,7 @@ async function handleImport(body: any, owner: string, res: VercelResponse) {
       const createBody: Body = {
         name: body.name, scoring: body.scoring, hasBonuses: !!body.hasBonuses, individual: !!body.individual,
         level: body.level, tdLink: body.tdLink, difficulty: body.difficulty, tournamentDate: body.tournamentDate,
-        visibility: body.visibility, autoPublicAt: body.autoPublicAt ?? null, ...(body.yf ? { yf: body.yf } : {}),
+        visibility: body.visibility, autoPublicAt: body.autoPublicAt ?? null, attest: body.attest, ...(body.yf ? { yf: body.yf } : {}),
         parsedEditions: editions.map((e) => ({ label: e.label, packets: e.packets, games: e.games })),
       };
       try {
@@ -161,7 +161,7 @@ async function handleImport(body: any, owner: string, res: VercelResponse) {
         const { blocklist } = await readModConfig();
         const blocked = findBlocked(name, blocklist);
         if (blocked) return res.status(400).json({ error: `Set name contains a disallowed word: "${blocked}".` });
-        result = await createFromSource(source, owner, { name, level: validLevel(body.level), visibility: body.visibility, autoPublicAt: body.autoPublicAt ?? null });
+        result = await createFromSource(source, owner, { name, level: validLevel(body.level), visibility: body.visibility, autoPublicAt: body.autoPublicAt ?? null, attest: body.attest });
       }
       await cleanup();
       return res.status(200).json({ slug: result.slug, editions: editions.length, refreshed: !!refreshSlug });
@@ -382,7 +382,7 @@ async function handleImport(body: any, owner: string, res: VercelResponse) {
     if (blocked) return res.status(400).json({ error: `Tournament name contains a disallowed word: "${blocked}".` });
     const source: SetSource = { name, scoring, hasBonuses: job.hasBonuses, editions };
     try {
-      const { slug } = await createFromSource(source, owner, { name, visibility: body.visibility, autoPublicAt: body.autoPublicAt ?? null, level, tdLink, difficulty: body.difficulty, individual: !!body.individual });
+      const { slug } = await createFromSource(source, owner, { name, visibility: body.visibility, autoPublicAt: body.autoPublicAt ?? null, level, tdLink, difficulty: body.difficulty, individual: !!body.individual, attest: body.attest });
       await cleanupJob();
       return res.status(200).json({ slug, editions: editions.length });
     } catch (e) {
@@ -403,6 +403,7 @@ interface Body {
   replaceRound?: boolean; // with editionId: swap out the rounds these files cover instead of appending
   yf?: any; // optional companion YellowFruit (.yft) JSON for corrected re-export
   level?: string; tdLink?: string; // tournament type + optional Tournament Database link
+  attest?: unknown; // who's making it public (see _lib/attest.ts)
   difficulty?: string; // question difficulty on the level's scale
   importUrl?: string; // import-start: the Buzzpoints site to import
   // import-start: import exactly these tournament slugs as the set's editions,
@@ -480,6 +481,8 @@ async function publishNew(body: Body, owner: string, res: VercelResponse, tempPa
   // nothing for a reviewer to protect against — and so do Private uploads,
   // which only the owner and their invitees ever see. A set that skipped
   // review that way doesn't count as having posted before.
+  const attestation = level !== "practice" && (normVisibility(body.visibility) === "public" || body.autoPublicAt)
+    ? attestationOf(body, owner) : null;
   const index = await readIndex();
   const established = index.sets.some((s) => s.owner === owner && !s.unreviewed);
   const privileged = await canModerate(owner);
@@ -488,7 +491,7 @@ async function publishNew(body: Body, owner: string, res: VercelResponse, tempPa
     const id = crypto.randomBytes(9).toString("base64url");
     await writePendingPayload(id, {
       name, scoring: body.scoring!, hasBonuses: !!body.hasBonuses, ...(body.individual ? { individual: true } : {}),
-      visibility: body.visibility, autoPublicAt: body.autoPublicAt ?? null,
+      visibility: body.visibility, autoPublicAt: body.autoPublicAt ?? null, attest: body.attest,
       edition: body.edition, level, ...(tdLink ? { tdLink } : {}), ...(body.difficulty ? { difficulty: body.difficulty } : {}),
       ...(body.tournamentDate ? { tournamentDate: body.tournamentDate } : {}),
       ...(multi.length
@@ -500,6 +503,7 @@ async function publishNew(body: Body, owner: string, res: VercelResponse, tempPa
     const rec: PendingSubmission = {
       id, by: owner, byName, name, scoring: body.scoring!, at: new Date().toISOString(),
       visibility: normVisibility(body.visibility),
+      ...(attestation ? { attestation } : {}),
     };
     await writePending([rec, ...(await readPending()).filter((p) => p.id !== id)]);
 
@@ -507,7 +511,7 @@ async function publishNew(body: Body, owner: string, res: VercelResponse, tempPa
     // 30-day, signed one-click approval link the admin can act on from the email.
     const approveUrl = `${appUrl()}/api/moderate?approve=${encodeURIComponent(signPurpose(id, "approve-sub", 60 * 60 * 24 * 30))}`;
     for (const to of await moderatorEmails())
-      await sendEmail({ to, subject: `Approve tournament — ${name}`, html: submissionPendingBody(`${byName} (${owner})`, name, reviewUrl, approveUrl, rec.visibility) });
+      await sendEmail({ to, subject: `Approve tournament — ${name}`, html: submissionPendingBody(`${byName} (${owner})`, name, reviewUrl, approveUrl, rec.visibility, attestation ? attestationText(attestation) : undefined) });
 
     // The full JSON is now copied into the pending payload; drop the temp uploads.
     await cleanupTemp(tempPaths);
@@ -538,7 +542,7 @@ async function publishNew(body: Body, owner: string, res: VercelResponse, tempPa
       publicPending = true;
       const uploaded = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
       for (const to of await moderatorEmails())
-        await sendEmail({ to, subject: `Approve public viewing — ${entry.name}`, html: publishRequestBody(owner, entry.name, uploaded, `${appUrl()}/admin`) });
+        await sendEmail({ to, subject: `Approve public viewing — ${entry.name}`, html: publishRequestBody(owner, entry.name, uploaded, `${appUrl()}/admin`, attestation ? attestationText(attestation) : undefined) });
     }
   }
   await cleanupTemp(tempPaths);
@@ -590,7 +594,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const body = (req.body || {}) as Body;
   {
     const b = body as Body & { refreshSlug?: string; autoPublicAt?: string | null };
-    if ((normVisibility(b.visibility) === "public" || b.autoPublicAt) && !b.refreshSlug && !publicAttested(b) && !(await canModerate(owner)))
+    if (b.level !== "practice" && (normVisibility(b.visibility) === "public" || b.autoPublicAt) && !b.refreshSlug && !attestationOf(b, owner) && !(await canModerate(owner)))
       return res.status(400).json({ error: ATTEST_ERROR });
   }
 

@@ -1,6 +1,7 @@
 // Shared "create a new tournament" path, used both by direct ingest (established
 // posters) and by approving a queued first-post submission. Keeps slug
 // allocation, source storage, aggregation, and index insertion in one place.
+import { attestationOf } from "./attest.js";
 import { PacketFile, GameFile } from "./aggregate.js";
 import { SCORINGS } from "./scoring.js";
 import {
@@ -18,6 +19,7 @@ export interface CreateBody {
   packets?: FileRef[]; games?: FileRef[];
   visibility?: string; autoPublicAt?: string | null; edition?: string;
   yf?: any; // optional companion YellowFruit (.yft) for corrected re-export
+  attest?: unknown; // who's making it public (see attest.ts)
   level?: string; tdLink?: string; // tournament type + optional Tournament Database link
   difficulty?: string; // question difficulty on the level's scale (see difficultiesFor)
   tournamentDate?: string; // YYYY-MM-DD it was first played (optional)
@@ -165,7 +167,10 @@ export async function createTournament(body: CreateBody, owner: string): Promise
 
   const { meta, editions } = await aggregateAndWrite(slug, source, []);
 
+  const publicAttestation = visibility === "public" || autoPublicAt ? attestationOf(body, owner) : null;
+
   const entry: SetEntry = {
+    ...(publicAttestation ? { publicAttestation } : {}),
     slug, name, scoring: body.scoring!, hasBonuses, ...(individual ? { individual } : {}), owner, editions, origin: "upload",
     visibility, invites: [], autoPublicAt, ...(hasYf ? { hasYf } : {}), level, ...(tdLink ? { tdLink } : {}), ...(difficulty ? { difficulty } : {}),
     ...(tournamentDate ? { tournamentDate } : {}),
@@ -242,7 +247,7 @@ export async function updateFromSource(
 export async function createFromSource(
   source: SetSource,
   owner: string,
-  opts: { name?: string; visibility?: string; autoPublicAt?: string | null; level?: string; tdLink?: string; difficulty?: string; individual?: boolean }
+  opts: { name?: string; visibility?: string; autoPublicAt?: string | null; level?: string; tdLink?: string; difficulty?: string; individual?: boolean; attest?: unknown }
 ): Promise<{ slug: string }> {
   const name = (opts.name || source.name || "").trim();
   if (!name) throw new CreateError(400, "Tournament name is required.");
@@ -272,7 +277,10 @@ export async function createFromSource(
   await writeRequests(slug, []);
   const { meta, editions } = await aggregateAndWrite(slug, source, []);
 
+  const publicAttestation = visibility === "public" || autoPublicAt ? attestationOf(opts, owner) : null;
+
   const entry: SetEntry = {
+    ...(publicAttestation ? { publicAttestation } : {}),
     slug, name, scoring: source.scoring, hasBonuses: source.hasBonuses, ...(individual ? { individual } : {}), owner, editions, origin: "import",
     visibility, invites: [], autoPublicAt, level, ...(tdLink ? { tdLink } : {}), ...(difficulty ? { difficulty } : {}),
     numGames: meta.numGames, numTeams: meta.numTeams, numPlayers: meta.numPlayers,

@@ -4,6 +4,7 @@
 // and its full upload payload (packets + games) in pending/<id>.json.
 import { put, del } from "@vercel/blob";
 import { readBlobJson } from "./blob.js";
+import type { PublicAttestation } from "./attest.js";
 
 export interface PendingSubmission {
   id: string;
@@ -13,6 +14,7 @@ export interface PendingSubmission {
   scoring: string;
   at: string;        // ISO submitted-at
   visibility?: string; // requested visibility (absent on entries queued before this was recorded)
+  attestation?: PublicAttestation; // given when asking for public (or scheduling it)
 }
 // The full upload, replayed through the normal create path on approval. For a
 // "results" submission, `yf` holds the raw YellowFruit/QBJ JSON and packets/games
@@ -23,6 +25,7 @@ export interface PendingPayload {
   hasBonuses?: boolean;
   visibility?: string;
   autoPublicAt?: string | null;
+  attest?: unknown;
   edition?: string;
   level?: string;
   tdLink?: string;

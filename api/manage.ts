@@ -19,8 +19,8 @@ import {
   isSetOwner, isPrimaryOwner, ownerEmails, requestsAllowed, needsPublishApproval, isPractice, practiceVisibility,
   isTournamentDate, readReplacements, writeReplacements,
   nextEditionId,
-  publicAttested, ATTEST_ERROR,
 } from "./_lib/sets.js";
+import { attestationOf, attestationText, ATTEST_ERROR } from "./_lib/attest.js";
 import {
   applyReplacements, scanMissingQuestions, replacementCandidates, suggestReplacement, replacementKey, QuestionReplacement,
 } from "./_lib/replacements.js";
@@ -422,8 +422,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const mod = await canModerate(user);
       const newAutoPublic = typeof body.autoPublicAt === "string" &&
         Date.parse(body.autoPublicAt) !== (entry.autoPublicAt ? Date.parse(entry.autoPublicAt) : NaN);
-      if (!mod && ((v === "public" && entry.visibility !== "public") || newAutoPublic) && !publicAttested(body))
-        return res.status(400).json({ error: ATTEST_ERROR });
+      const goingPublic = (v === "public" && entry.visibility !== "public") || newAutoPublic;
+      const attestation = goingPublic ? attestationOf(body, user!) : null;
+      if (goingPublic && !attestation && !mod) return res.status(400).json({ error: ATTEST_ERROR });
+      if (attestation) entry.publicAttestation = attestation;
       // A first post that skipped review by going up Private hasn't been looked
       // at by anyone, so leaving Private — into the list or out to the public —
       // goes through the same moderator approval. Once its owner has a reviewed
@@ -436,7 +438,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           entry.publicPending = { by: user!, at: new Date().toISOString(), ...(v === "listed" ? { visibility: "listed" as const } : {}) };
           const uploaded = new Date(Date.parse(entry.createdAt)).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
           for (const to of await moderatorEmails())
-            await sendEmail({ to, subject: `Approve public viewing — ${entry.name}`, html: publishRequestBody(user!, entry.name, uploaded, `${appUrl()}/admin`) });
+            await sendEmail({ to, subject: `Approve public viewing — ${entry.name}`, html: publishRequestBody(user!, entry.name, uploaded, `${appUrl()}/admin`, entry.publicAttestation ? attestationText(entry.publicAttestation) : undefined) });
         }
       } else if (v !== undefined) {
         entry.visibility = v;

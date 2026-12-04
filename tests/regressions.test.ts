@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { aggregate, VirtualCategory } from "../api/_lib/aggregate.ts";
+import { attestationOf } from "../api/_lib/attest.ts";
 import { getScoring } from "../api/_lib/scoring.ts";
 import { checkIntegrity } from "../api/_lib/integrity.ts";
 import { settleSiteGames } from "../src/migratorFolder.ts";
@@ -86,6 +87,17 @@ test("team PP20TUH doesn't depend on how many players the team seats", () => {
   const out: any = aggregate([packet(1, Array(20).fill("History"))] as any, [g] as any, cfg);
   for (const t of out["teams.json"]) assert.equal(t.pp20tuh, 10, t.name);
   assert.deepEqual(checkIntegrity(out), []);
+});
+
+test("going public needs a name, a relationship to the set, and the named editor", () => {
+  const ok = (attest: object) => !!attestationOf({ attest }, "a@b.c");
+  assert.ok(ok({ name: "Ari", role: "editor", clear: true }));
+  assert.ok(ok({ name: "Ari", role: "permission", editorName: "Bea", clear: true }));
+  assert.ok(!ok({ name: " ", role: "editor", clear: true }));
+  assert.ok(!ok({ name: "Ari", role: "toString", clear: true }));
+  assert.ok(!ok({ name: "Ari", role: "permission", clear: true }));
+  assert.ok(!ok({ name: "Ari", role: "editor", clear: false }));
+  assert.ok(!ok({ editor: true, clear: true }), "the old two-checkbox form");
 });
 
 test("the same buzz listed several times counts once", () => {

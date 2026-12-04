@@ -250,7 +250,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     slug: s.slug, name: s.name, owner: s.owner ?? null, scoring: s.scoring, hasBonuses: s.hasBonuses,
     visibility: s.visibility ?? "listed", effectiveVisibility: effectiveVisibility(s), autoPublicAt: s.autoPublicAt ?? null,
     inviteCount: (s.invites || []).length, numGames: s.numGames, numTeams: s.numTeams, numPlayers: s.numPlayers,
-    numTossups: s.numTossups, rounds: s.rounds, createdAt: s.createdAt,
+    numTossups: s.numTossups, rounds: s.rounds, createdAt: s.createdAt, attestation: s.publicAttestation,
   }));
   return res.status(200).json({ role, isAdmin: role === "admin", sets });
 }

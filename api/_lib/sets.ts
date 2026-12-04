@@ -1,5 +1,6 @@
 // Shared set storage: raw source, corrections, requests, the set index, and the
 // re-aggregation helper used by ingest and the edit endpoints.
+import type { PublicAttestation } from "./attest.js";
 import { put, del } from "@vercel/blob";
 import { putJson, purgeSets } from "./blob.js";
 import { readBlobJson } from "./blob.js";
@@ -135,6 +136,9 @@ export interface SetEntry {
   // first-post review (only invitees can see a private set). It doesn't make
   // its owner an established poster: their next listed upload is still reviewed.
   unreviewed?: true;
+  // What the last person to make or schedule this set public said about
+  // themselves. Moderators only; never sent with the entry.
+  publicAttestation?: PublicAttestation;
   // A tournament may have multiple editions (mirrors). Top-level counts are the
   // COMBINED totals; per-edition summaries live here. Absent => single edition.
   editions?: EditionSummary[];
@@ -224,13 +228,6 @@ export function effectiveVisibility(e: SetEntry): Visibility {
   return e.visibility ?? "listed";
 }
 // Does this user have *legitimate* (un-redacted) access to the set's content?
-// Whoever makes a set public, or schedules it to go public, vouches that they
-// speak for the set's editor and that nobody is still waiting to play it.
-export const publicAttested = (body: unknown) => {
-  const a = (body as { attest?: { editor?: unknown; clear?: unknown } } | null)?.attest;
-  return a?.editor === true && a?.clear === true;
-};
-export const ATTEST_ERROR = "Confirm you're the set's head editor (or have their permission) and that the set is clear for everyone.";
 export function canViewContent(e: SetEntry, user: string | null): boolean {
   if (effectiveVisibility(e) === "public") return true;
   if (!user) return false;
@@ -287,7 +284,7 @@ export function redactContent(file: string, data: any): any {
 export function sanitizeEntry(e: SetEntry, user: string | null) {
   const owns = isSetOwner(e, user);
   // `publicPending` names who asked, so it stays owner-only like the invite list.
-  const { invites, coOwners, publicPending, ...rest } = e;
+  const { invites, coOwners, publicPending, publicAttestation: _attest, ...rest } = e;
   return {
     ...rest, visibility: effectiveVisibility(e), inviteCount: (invites || []).length,
     hasAccess: canViewContent(e, user),

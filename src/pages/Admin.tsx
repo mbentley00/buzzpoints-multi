@@ -12,20 +12,22 @@ import { BackupPanel } from "../components/BackupPanel";
 import { formatDate, searchable } from "../util";
 import { buildModaqExport, SetSourceLike } from "../modaqExport";
 import { useDocTitle } from "../title";
+import { Attestation } from "../components/PublicAttest";
+import type { PublicAttestation } from "../../api/_lib/attest";
 
 interface AdminSet {
   slug: string; name: string; owner: string | null; scoring: string; hasBonuses: boolean;
   visibility: Visibility; effectiveVisibility: Visibility; autoPublicAt: string | null; inviteCount: number;
-  numGames: number; numTeams: number; numPlayers: number; numTossups: number; rounds: number; createdAt: string;
+  numGames: number; numTeams: number; numPlayers: number; numTossups: number; rounds: number; createdAt: string; attestation?: PublicAttestation;
 }
-interface PendingSub { id: string; by: string; byName: string; name: string; scoring: string; at: string; visibility: Visibility; }
+interface PendingSub { id: string; by: string; byName: string; name: string; scoring: string; at: string; visibility: Visibility; attestation?: PublicAttestation; }
 const DECLINE_REASONS = [
   "The set isn't public yet: it's still being played or mirrored.",
-  "We couldn't confirm you're the set's head editor or have their permission.",
+  "We couldn't confirm your relationship to the set or your permission to make it public.",
   "The stats need fixing before they go public.",
   "This set is already on the site.",
 ];
-interface PublishReq { slug: string; name: string; by: string; at: string; createdAt: string; visibility: Visibility; }
+interface PublishReq { slug: string; name: string; by: string; at: string; createdAt: string; visibility: Visibility; attestation?: PublicAttestation; }
 interface UserRow { email: string; name: string; institution: string | null; createdAt: string; role: Role; }
 
 async function postJson(url: string, body: unknown) {
@@ -216,7 +218,7 @@ export function Admin() {
                     {pending.map((p) => (
                       <tr key={p.id}>
                         <td>{p.name}</td>
-                        <td className="muted">{p.byName}<div className="mono" style={{ fontSize: 12 }}>{p.by}</div></td>
+                        <td className="muted">{p.byName}<div className="mono" style={{ fontSize: 12 }}>{p.by}</div><Attestation value={p.attestation} /></td>
                         <td>{p.scoring}</td>
                         <td>{p.visibility}</td>
                         <td className="muted">{formatDate(p.at)}</td>
@@ -244,7 +246,7 @@ export function Admin() {
                       <Fragment key={q.slug}>
                       <tr>
                         <td><Link to={`/set/${q.slug}`}>{q.name}</Link></td>
-                        <td className="mono" style={{ fontSize: 12 }}>{q.by}</td>
+                        <td><div className="mono" style={{ fontSize: 12 }}>{q.by}</div><Attestation value={q.attestation} /></td>
                         <td>{q.visibility}</td>
                         <td className="muted">{formatDate(q.createdAt)}</td>
                         <td className="muted">{formatDate(q.at)}</td>
@@ -309,7 +311,7 @@ export function Admin() {
                           <Link className="link" to={`/set/${s.slug}`}>{s.name}</Link>
                           <div className="muted mono" style={{ fontSize: 12 }}>{s.slug} · {s.scoring} · {formatDate(s.createdAt)}</div>
                         </td>
-                        <td className="muted">{s.owner || "—"}</td>
+                        <td className="muted">{s.owner || "—"}<Attestation value={s.attestation} /></td>
                         <td>
                           <select value={s.visibility} disabled={busy === s.slug} onChange={(e) => setVisibility(s, e.target.value as Visibility)}>
                             {VIS.map((v) => <option key={v} value={v}>{v}</option>)}
